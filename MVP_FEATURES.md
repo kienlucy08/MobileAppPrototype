@@ -258,3 +258,32 @@ The prototype has a corner switch, MVP | Beta, on the demo page (top right) and 
 **MVP** is exactly what ClickUp "MVP · Phase 1 (baseline app)" lists: offline and queue, camera (0.5x, multi capture), coded errors that name the photo, versioned schemas, N/A and Could not record, library by scope, Ingress-style pages with the sections drawer, finish options, copy between surveys, sign-in with organization picker and switching, roles, and the PM feature (My work with assigned visits, map, visit detail, status actions, offline status changes, attach to a visit, access ending).
 
 **Beta** adds what the ticket puts later (see `src/mode.js`, `BETA_ONLY`): Health tab, Check survey, claim visits, Everyone's and Group by visit, assigning and taking over surveys, the next-survey prompt and Surveys in this visit, free phone storage and the 30-day clean-up, fill what is already known, calculations in the field, guided camera with photo prompts, confirm organization before sending.
+
+## Roadmap features shown in Beta (Dec 11)
+
+From the requirements register and the "Ideas and Wireframes" deck. Beta only, each with a phase label. Code: `src/mroadmap.js`.
+
+| Phase | Feature | Where to see it |
+|---|---|---|
+| 2 | Role presets and per-permission toggles | Profile > Your access |
+| 2 | Review before submit: a lead gives each photo a thumbs up or down with a reason, then approves or sends back | Finish sheet as "New or sub", then the review screen |
+| 2 | View a sent survey (read-only), clear it from the phone and pull it back | Queue > tap a sent survey |
+| 3 | Site check-in and check-out (simulated location check), logged on the visit | Visit |
+| 3 | Reassign a visit (crew lead) | Visit |
+| 3 | My schedule: 7-day strip, agenda, overdue | My work > Schedule |
+| 3 | Voice to text on text answers | Speak button |
+| 3 | Deficiency guidance with a reference photo | "See a good example" |
+| 3 | Send a report to the dev team | Health, Queue |
+| 4 | Push notification for a newly assigned visit | Hub: Push notifications |
+| 4 | Upload pause when the phone is warm | Queue |
+| 4 | Read from photo (OCR) for gate code and lock type | Compound > Gate and lock |
+
+All of it runs on placeholder data. Nothing here is in MVP.
+
+## Three versions (Dec 11)
+
+Switch in the corner of the demo page and the standalone phone, or `?mode=mvp|next|beta`.
+
+- **MVP**: the ClickUp Phase 1 list only.
+- **Phase 3** (`next`): the MVP plus the Health tab, AI helpers (read from photo, draft a note from photos, AI photo check on Finish, AI picks in review), granular permissions and roles, review before submit, site sign-in, my schedule, reassign, send a report, view sent surveys, voice to text, deficiency guidance, read from photo (AI), calculations in the field, push notifications and upload pausing when warm.
+- **Beta**: everything, including Health, claim and group visits, sharing and assigning, Check survey, fill what is already known, guided camera, next-survey prompts, confirm organization and phone storage clean-up.

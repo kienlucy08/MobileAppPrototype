@@ -7,7 +7,7 @@ import { tileOf } from './library.js';
 import { SITES } from './mdata.js';
 import { NetError } from './errors.js';
 import { stripHtml } from './util.js';
-import { beta } from './mode.js';
+import { beta, roadmap } from './mode.js';
 import { addImages } from './images.js';
 import { scenePhoto } from './capture.js';
 
@@ -17,7 +17,7 @@ export function install(M) {
   const { h, icon, db, engine, server, library, LS } = M;
   const device = M.device;
   const ctx = { db, engine, server, lookups: M.lookups, siteData: M.siteData, orgs: { get: () => M.orgs().map((o) => ({ value: o.id, label: o.name })), loaded: () => true, state: 'ok', onChange: () => () => {}, refresh() {} },
-    device, toast: (...a) => M.toast(...a), modal: (...a) => M.dialog(...a), sheet: (...a) => M.sheet(...a), has: (f) => f === 'camera' || f === 'quality', allow: (f) => (f === 'gallery' ? LS.get('role', 'full') !== 'training' : true), can: () => true, role: () => 'lead', settings: { original: false }, survey: null };
+    device, toast: (...a) => M.toast(...a), modal: (...a) => M.dialog(...a), sheet: (...a) => M.sheet(...a), has: (f) => f === 'camera' || f === 'quality', allow: (f) => (f === 'gallery' ? M.perm('gallery') : true), fieldTools: (...a) => (roadmap() ? M.fieldTools?.(...a) : null), guidance: (f) => (roadmap() ? M.guidanceBtn?.(f) : null), can: () => true, role: () => 'lead', settings: { original: false }, survey: null };
 
   /** Where a repeated answer can come from for a site: the visit or site list (site name), then any other survey for the site. */
   ctx.pullFor = (siteId, name, subId) => {
@@ -138,11 +138,13 @@ export function install(M) {
   const photoCount = (sub) => engine.mediaFor(sub.id).length;
   function finishSheet(sub) {
     const n = photoCount(sub), org = M.orgName(sub.orgId);
-    const opt = (title, desc, primary, fn, cls = '') => h('button', { type: 'button', class: `finish-opt ${primary ? 'primary' : ''} ${cls}`, onclick: () => { close(); fn(); } }, h('b', {}, title), h('small', {}, desc));
-    const close = M.sheet('Finish this survey', h('div', { class: 'ready-card' }, h('b', {}, 'Ready to finish'), h('small', { class: 'block' }, `${n} photo${n === 1 ? '' : 's'} taken`), h('small', { class: 'link block' }, 'All required questions answered'), h('small', { class: 'muted block' }, 'Choose what happens next.')),
+    const opt = (title, desc, primary, fn, cls = '', tag = null) => h('button', { type: 'button', class: `finish-opt ${primary ? 'primary' : ''} ${cls}`, onclick: () => { close(); fn(); } }, h('b', {}, title, tag ? ' ' : '', tag), h('small', {}, desc));
+    const close = M.sheet('Finish this survey', h('div', { class: 'ready-card' }, h('b', {}, 'Ready to finish'), h('small', { class: 'block' }, `${n} photo${n === 1 ? '' : 's'} taken`), h('small', { class: 'link block' }, 'All required questions answered'), needsReview(sub) ? h('small', { class: 'block' }, 'A review is needed before this can be sent.') : null, h('small', { class: 'muted block' }, 'Choose what happens next.')),
       h('small', { class: 'muted' }, `Sending to ${org}`),
-      opt('Send now', 'Sends if you have signal. If not, it waits in the queue.', true, () => confirmOrg(sub, false)),
-      opt('Put in the queue', 'Send later from the Queue tab with Upload all.', false, () => confirmOrg(sub, true)),
+      M.aiPhotoCheck?.(sub),
+      ...(needsReview(sub) ? [opt(M.perm('submit') ? 'Submit for review' : 'Hand to your crew lead', M.perm('submit') ? 'Your crew lead checks the answers and photos first, then it can be sent.' : 'Your crew lead reviews it and sends it for you.', true, () => M.submitForReview(sub), '', M.undecided?.())]
+        : [opt('Send now', 'Sends if you have signal. If not, it waits in the queue.', true, () => confirmOrg(sub, false)),
+          opt('Put in the queue', 'Send later from the Queue tab with Upload all.', false, () => confirmOrg(sub, true))]),
       opt('Save as draft', 'Keep working on it later. Not queued, not sent.', false, () => { LS.del('resume'); M.toast('Saved as a draft.'); if (sub.visitId) { M.go('visit', { id: sub.visitId }, { replace: true }); afterSurvey(sub, 'Saved as a draft'); } else M.go('home', {}, { replace: true }); }),
       ...(!sub.visitId ? [(() => { const m = M.sameSiteVisits(sub);
         return m.length ? opt(`Add to site visit: ${m[0].name}`, `Same site ID (${String(sub.answers.siteId).trim()}). It is added next to that visit’s other surveys.`, false, () => M.go('attach', { subId: sub.id }), 'suggest')
@@ -175,6 +177,9 @@ export function install(M) {
           h('button', { type: 'button', class: 'btn big', onclick: () => { close(); confirmOrg(sub, hold, true, sw); } }, 'No, change organization'),
           h('button', { type: 'button', class: 'link', onclick: () => close() }, 'Cancel')]));
   }
+  /** Review mode (Beta): a role that needs a review, or cannot submit, hands the survey to a lead instead of sending it. */
+  const needsReview = (sub) => roadmap() && (M.perm('review') || !M.perm('submit')) && sub.review?.state !== 'approved';
+  M.sendSub = (sub, hold) => send(sub, hold);
   async function send(sub, hold) {
     const survey = sub.survey; S.recalc(survey, sub.answers); S.stampEnd(survey, sub.answers);
     const pruned = S.prune(survey, sub.answers); sub.answers = pruned.answers;

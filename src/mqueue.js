@@ -6,7 +6,7 @@ import { addImages } from './images.js';
 import { scenePhoto } from './capture.js';
 import { fmtBytes, fmtTime } from './util.js';
 import * as S from './schema.js';
-import { beta } from './mode.js';
+import { beta, roadmap } from './mode.js';
 
 const FIX = {
   'ERR-IMG-001': ['This photo is too large to send.', 'Replace the photo, then send again. Nothing else needs to be redone.'],
@@ -32,13 +32,14 @@ export function install(M) {
       const left = waiting.reduce((n, s) => { const c = engine.countsFor(s.id); return n + c.total - c.done; }, 0), total = waiting.reduce((n, s) => n + engine.countsFor(s.id).total, 0);
       const count = waiting.length + ops.length, zero = count === 0;
       const recCard = (s, done) => { const c = engine.countsFor(s.id), [label, tone] = stPill(s);
-        return h('div', { class: 'card rec' + (s.status === 'failed' ? ' bad' : '') }, h('div', { class: 'vtop' }, h('b', {}, nm(s)), M.pill(label, tone)),
+        return h('div', { class: 'card rec' + (s.status === 'failed' ? ' bad' : '') + (done && roadmap() ? ' tap' : ''), onclick: done && roadmap() ? () => M.go('submitted', { subId: s.id }) : null }, h('div', { class: 'vtop' }, h('b', {}, nm(s)), M.pill(label, tone)),
           multi ? h('small', { class: 'org-tag' }, M.orgName(s.orgId)) : null,
           h('small', { class: 'muted block' }, done ? `Delivered ${new Date(s.committedAt || s.submittedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${hhmm(s.committedAt || s.submittedAt)}${beta() ? ` · kept ${Math.max(0, 30 - Math.floor((Date.now() - (s.submittedAt || Date.now())) / 86400000))} more days` : ''}` : s.status === 'ready' ? 'Waiting for Upload all' : c.total ? `${c.done} of ${c.total} photos delivered` : 'No photos'),
           !done && s.status !== 'ready' && c.total ? h('div', { class: 'bar' }, h('i', { style: `width:${(c.done / c.total) * 100}%` })) : null,
           s.status === 'failed' ? h('button', { type: 'button', class: 'btn small', onclick: () => M.go('errordetail', { subId: s.id }) }, 'See what to do') : null,
           done && !s.visitId && !String(s.answers?.siteId ?? '').trim() ? h('button', { type: 'button', class: 'link', onclick: () => M.go('attach', { subId: s.id }) }, 'Attach to a visit') : null); };
       body.replaceChildren(...[
+        ...(roadmap() ? M.queueExtras?.() || [] : []),
         // the big card: what still has to be uploaded, or zero
         h('div', { class: 'card upcard' + (zero ? ' zero' : sum.failed ? ' bad' : '') },
           h('div', { class: 'up-n' }, h('b', {}, String(count)), h('span', {}, `record${count === 1 ? '' : 's'} waiting to be sent`)),
@@ -73,7 +74,7 @@ export function install(M) {
         h('h3', {}, 'Sync log'),
         h('div', { class: 'card logs' }, ...(logs.length ? logs.map((l) => h('div', { class: 'logrow' }, h('small', { class: 'muted' }, hhmm(l.ts)), h('span', { class: 'grow' }, l.msg), l.code ? h('code', { class: 'chip ' + (l.level === 'error' ? 'err' : 'warn') }, l.code) : null)) : [h('small', { class: 'muted' }, 'Nothing yet.')])),
         h('button', { type: 'button', class: 'vrow plain', onclick: () => M.go('storage') }, h('b', {}, 'Phone storage'), icon('chevron', 16)),
-        h('small', { class: 'muted center' }, 'Sending a report to the dev team comes in a later release.'));
+        (roadmap() ? h('button', { type: 'button', class: 'vrow plain', onclick: () => M.go('report') }, h('span', {}, h('b', {}, 'Send a report to the dev team '), M.phase?.(3)), icon('chevron', 16)) : null), h('small', { class: 'muted center' }, roadmap() ? 'The report goes to support with the log, queue state and device details.' : 'Sending a report to the dev team comes in a later release.'));
     };
     v.live = draw; draw();
     return h('div', { class: 'mcol' }, h('header', { class: 'mbar big' }, h('div', { class: 'mbar-title' }, h('b', {}, 'Health'), h('small', {}, 'What is happening on this phone'))), body);

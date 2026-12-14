@@ -3,7 +3,7 @@
 // phone; Start / Block / Unblock / Complete queue offline and sync later with an idempotency key (so a replay cannot apply twice).
 
 import { AppError, NetError, describe } from './errors.js';
-import { beta } from './mode.js';
+import { beta, roadmap } from './mode.js';
 
 const TONE = { assigned: '#1F6FB5', in_progress: '#424CCC', blocked: '#D98C1A', complete: '#2E8B57', unassigned: '#5A6378' };
 const COL = { done: '#2E8B57', prog: '#424CCC', warn: '#D98C1A', none: '#8F9AAE', open: '#C3CAD8' };      // green complete, indigo in progress, amber blocked or overdue
@@ -22,6 +22,8 @@ export function install(M) {
   if (LS.get('vschema', 0) !== 2) { visits = []; ops = []; LS.set('vschema', 2); }      // older cached visits (one survey each) are dropped and fetched again
   const save = () => { LS.set('visits', visits); LS.set('vops', ops); };
   M.visitList = () => visits;
+  M.visitById = (id) => visits.find((v) => v.id === id);
+  M.saveVisits = () => save();
   M.pendingOps = () => ops.length;
   const visible = () => visits.filter((v) => M.org() === 'all' || v.orgId === M.org());
   const byId = (id) => visits.find((v) => v.id === id);
@@ -38,7 +40,7 @@ export function install(M) {
       // MVP: your assigned visits, with the surveys that are yours (assigning and sharing surveys is Phase 2)
       const shape = (x) => (beta() ? x : x.mine ? { ...x, surveys: (x.surveys || []).filter((s) => s.mine) } : null);
       visits = r.visits.map((sv) => (ops.some((o) => o.id === sv.id) ? byId(sv.id) || sv : shape(sv))).filter(Boolean);     // a visit with a change still waiting to sync keeps its local copy
-      save(); M.redraw();
+      save(); M.onVisits?.(visits); M.redraw();
     } catch { /* offline or signed out: keep the cached list */ }
   }
   M.refreshVisits = refresh;
@@ -107,12 +109,13 @@ export function install(M) {
     if (ready) return { label: 'In the queue', tone: 'progress', rec: ready };
     if (sv.blocked) return { label: 'Blocked', tone: 'blocked', rec: draft };
     if (!sv.mine) return sv.assignee ? { label: 'Assigned', tone: 'assigned' } : { label: 'Not assigned', tone: 'muted' };
+    if (draft && roadmap() && M.reviewLabel?.(draft)) return { label: M.reviewLabel(draft), tone: draft.review.state === 'changes' ? 'blocked' : 'progress', rec: draft };
     if (draft) return { label: 'Draft', tone: 'progress', rec: draft };
     return { label: 'Not started', tone: 'muted' };
   };
   M.surveyState = surveyState;
   /** Colour group of a survey: done (green), prog (indigo), warn (amber: blocked, overdue, needs attention), none. */
-  const svBucket = (v, sv) => { const l = surveyState(v, sv).label; return l === 'Submitted' ? 'done' : l === 'Blocked' || l === 'Needs attention' || overdue(v) ? 'warn' : ['Draft', 'Sending', 'In the queue'].includes(l) ? 'prog' : 'none'; };
+  const svBucket = (v, sv) => { const l = surveyState(v, sv).label; return l === 'Submitted' ? 'done' : l === 'Blocked' || l === 'Needs attention' || l === 'Changes asked' || overdue(v) ? 'warn' : ['Draft', 'Sending', 'In the queue', 'In review'].includes(l) ? 'prog' : 'none'; };
   const visitBucket = (v) => (v.status === 'complete' ? 'done' : v.status === 'blocked' || overdue(v) ? 'warn' : v.status === 'in_progress' ? 'prog' : 'none');
   /** The next survey worth opening in a visit: not submitted, not blocked, nothing waiting on it; required first, then mine, then open ones. Surveys that belong to someone else are not suggested. */
   M.nextSurvey = (visitId, afterId) => {
@@ -159,7 +162,9 @@ export function install(M) {
     const btn = (cls, content, fn) => h('button', { type: 'button', class: `btn small ${cls}`, onclick: (e) => { e.stopPropagation(); fn(); } }, content);
     if (st.label === 'Submitted') return [];
     if (st.label === 'Needs attention') return [btn('primary', arrow('See what to do'), () => M.go('errordetail', { subId: st.rec.id }))];
+    if (st.label === 'In review' || st.label === 'Changes asked') return [btn('primary', arrow(st.label === 'In review' ? 'See review' : 'See feedback'), () => M.go('review', { subId: st.rec.id }))];
     if (st.label === 'Sending' || st.label === 'In the queue') return [btn('', arrow('See in the queue'), () => M.go('queue', {}, { replace: true }))];
+    if (!sv.mine && !M.perm('share')) return [];
     if (!sv.mine) return [btn(sv.assignee ? '' : 'primary', sv.assignee ? 'Take over' : 'Assign to me', () => actSurvey(x, sv, 'assign'))];
     if (sv.blocked) return [btn('primary', 'Unblock', () => actSurvey(x, sv, 'unblock'))];
     return [btn('primary', arrow(st.label === 'Draft' ? 'Resume survey' : 'Start survey'), () => M.openSurveyForVisit(x, sv.id)), btn('', 'Block', () => blockSheet(x, sv))];
@@ -201,13 +206,14 @@ export function install(M) {
     const draw = () => {
       const all = M.org() === 'all', every = visible();
       const items = every.flatMap((x) => (x.surveys || []).filter((sv) => v.who === 'all' || sv.mine).map((sv) => ({ x, sv })));
-      const seg = h('div', { class: 'seg' }, [['list', 'List'], ['map', 'Map']].map(([m, l]) => h('button', { type: 'button', class: v.mode === m ? 'on' : '', onclick: () => { v.mode = m; draw(); } }, l)));
+      const seg = h('div', { class: 'seg' }, [['list', 'List'], ['map', 'Map'], ...(roadmap() ? [['schedule', 'Schedule']] : [])].map(([m, l]) => h('button', { type: 'button', class: v.mode === m ? 'on' : '', onclick: () => { v.mode = m; draw(); } }, l)));
       const chip = (label, on, fn) => h('button', { type: 'button', class: 'chip-btn' + (on ? ' on' : ''), onclick: fn }, label);
-      const filters = h('div', { class: 'chipbar' }, chip('Mine', v.who === 'mine', () => { v.who = 'mine'; draw(); }), chip('Everyone’s', v.who === 'all', () => { v.who = 'all'; draw(); }), chip('Group by visit', v.group, () => { v.group = !v.group; v.pick = null; draw(); }));
+      const filters = h('div', { class: 'chipbar' }, chip('Mine', v.who === 'mine', () => { v.who = 'mine'; draw(); }), ...(M.perm('wide') ? [chip('Everyone’s', v.who === 'all', () => { v.who = 'all'; draw(); })] : []), chip('Group by visit', v.group, () => { v.group = !v.group; v.pick = null; draw(); }));
       const kids = [saveState(), seg, ...(beta() ? [filters] : [])];
       if (!items.length) kids.push(h('div', { class: 'empty-state' }, h('div', { class: 'empty-ico' }, icon('list', 28)), h('b', {}, v.who === 'mine' ? 'Nothing is assigned to you yet' : 'No surveys on your sites yet'), h('p', { class: 'muted' }, !beta() ? 'Visits your office assigns to you show up here. You can still start a survey without a visit.' : v.who === 'mine' ? 'You can see every survey on your sites and take one for yourself.' : 'Nothing to show.'),
         beta() && v.who === 'mine' ? h('button', { type: 'button', class: 'btn primary big', onclick: () => { v.who = 'all'; draw(); } }, 'See everyone’s surveys') : null, beta() ? h('button', { type: 'button', class: 'btn big', onclick: () => M.go('claim') }, 'Find unassigned visits') : null));
       else if (v.mode === 'map') kids.push(mapView(items, v, draw));
+      else if (v.mode === 'schedule' && M.scheduleView) kids.push(M.scheduleView([...new Map(items.map((it) => [it.x.id, it.x])).values()], v, draw));
       else {
         const o = { showOrg: all, who: v.who === 'all' };
         const state = (it) => surveyState(it.x, it.sv).label;
@@ -278,6 +284,7 @@ export function install(M) {
         h('div', { class: 'two' }, h('div', { class: 'card mini' }, h('small', { class: 'cap' }, 'ACCOUNTABLE'), h('b', {}, x.accountable || 'Nobody yet')), h('div', { class: 'card mini' }, h('small', { class: 'cap' }, 'DUE'), h('b', {}, M.fmtDue(x.due)))),
         x.status === 'blocked' && x.blockedReason ? h('div', { class: 'warn-card' }, h('b', {}, 'Blocked'), h('p', {}, x.blockedReason)) : null,
         h('div', { class: 'card sitecard' }, h('div', {}, h('b', {}, x.name), h('small', { class: 'muted block' }, `${visitLine(x)} · ${M.orgName(x.orgId)}`)), h('button', { type: 'button', class: 'btn small', onclick: () => window.open(`https://maps.google.com/?q=${x.lat},${x.lon}`, '_blank') }, 'Directions')),
+        ...(roadmap() && M.visitExtras ? M.visitExtras(x) : []),
         h('div', { class: 'card progcard' }, h('div', { class: 'vtop' }, h('b', {}, x.status === 'complete' ? 'Complete' : `${rc.done} of ${rc.total} required surveys submitted`), M.pill(x.status === 'complete' ? 'Done' : `${rc.total - rc.done} to go`, x.status === 'complete' ? 'complete' : overdue(x) ? 'blocked' : 'progress')),
           (() => { const nx = M.nextSurvey(x.id); return nx ? h('button', { type: 'button', class: 'btn primary big', onclick: () => M.takeAndOpen(nx.visit, nx.sv) }, `${nx.sv.mine ? (surveyState(nx.visit, nx.sv).label === 'Draft' ? 'Resume' : 'Start') : 'Take and start'}${nx.sv.need === 'optional' ? ' optional' : ''}: ${nx.sv.title}`) : null; })(),
           h('div', { class: 'bar' }, h('i', { class: x.status === 'complete' ? 'done' : '', style: `width:${rc.total ? (rc.done / rc.total) * 100 : 0}%` })), h('small', { class: 'muted block' }, 'The visit completes by itself once every required survey is submitted.')),

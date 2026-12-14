@@ -2,7 +2,7 @@
 // and scope names. Placeholder data throughout. The calculation helpers are the same ones the guy-wire work uses.
 
 import { demoCloseout, plumbTwist } from './demoLibrary.js';
-import { beta } from './mode.js';
+import { beta, roadmap } from './mode.js';
 
 export const STRUCTURE_ID = 'demo-structure-flight';      // its Guy Attachments section holds each guy level's attachment height: the source other surveys pull from
 const sec = (section, name, label, fields) => ({ section, name, label, fields });
@@ -69,7 +69,7 @@ export function guyFacilities() { return mvpTrim(guyFacilitiesFull()); }
 const BETA_FIELDS = new Set(['expectedPreform', 'preformFlag', 'elevManual', 'attachElev', 'elevSource', 'wireLength', 'minT', 'maxT', 'check', 'calcNote', 'flag', 'breakingStrength', 'pullNote']);
 function mvpTrim(sv) {
   if (beta()) return sv;
-  const keep = (f) => !BETA_FIELDS.has(f.name) && !f.guidedFor;
+  const keep = (f) => (roadmap() ? f.name !== 'pullNote' : !BETA_FIELDS.has(f.name)) && !f.guidedFor;   // Phase 3 keeps the calculations
   const walk = (fields) => fields.filter(keep).map((f) => (f.fields ? { ...f, fields: walk(f.fields) } : f));
   return { ...sv, pages: sv.pages.map((p) => ({ ...p, fields: walk(p.fields) })) };
 }
@@ -121,7 +121,7 @@ function guyFacilitiesFull() {
         { name: 'pullNote', type: 'note', label: '<b>Attachment heights</b> come from the structure survey for this site when it is on this phone or the server. If not, type them in each wire. Anything still missing is processed in the web app.' },
       ]),
       compound('a'), compound('b'), compound('c'),
-      sec('Deficiencies', 'deficiencies', 'Deficiencies', [{ name: 'defs', type: 'text', label: 'Notes', appearance: 'multiline' }]),
+      sec('Deficiencies', 'deficiencies', 'Deficiencies', [{ name: 'defs', type: 'text', label: 'Notes', appearance: 'multiline', guidance: { title: 'Recording a deficiency', text: 'A good deficiency note lets the office act without calling you.', steps: ['Say where: leg or face, and the height or level.', 'Take one wide photo for context and one close-up.', 'Rate how serious it is and whether it is safe to climb.'] } }]),
     ],
   };
 }
@@ -134,8 +134,8 @@ export function compound() {
       sec('Gate and lock', 'site_details', 'Site Details', [
         { name: 'siteId', type: 'text', label: 'Site ID', required: true, check: true },
         { name: 'siteName', type: 'text', label: 'Site name', pull: true },
-        { name: 'gateCode', type: 'text', label: 'Gate code', required: true, check: true, pull: true },
-        { name: 'lockType', type: 'text', label: 'Lock type', required: true, check: true, pull: true },
+        { name: 'gateCode', type: 'text', label: 'Gate code', required: true, check: true, pull: true, ocr: { label: 'Gate code', value: '4417' } },
+        { name: 'lockType', type: 'text', label: 'Lock type', required: true, check: true, pull: true, ocr: { label: 'Lock type', value: 'Master No. 175' } },
         { name: 'combination', type: 'text', label: 'Combination', required: true, check: true, pull: true },
       ]),
       sec('Gate and lock', 'site_photos', 'Site Photos', [photo('compoundPhotos', 'Compound photos', { minFiles: 2, maxFiles: 20, check: true })]),

@@ -1,3 +1,4 @@
+// Three versions: MVP, Phase 3 ("next": MVP plus granular permissions, review, Phase 3 features, AI helpers and calculations) or Beta (everything).
 // MVP or Beta. The MVP is exactly what ClickUp "MVP · Phase 1 (baseline app)" lists: Survey123 parity with UI updates
 // (offline, queue, camera, coded errors, N/A and Could not record, Ingress layout, finish options, copy, sign-in and
 // organizations, roles, and the PM feature M1 to M8: My work, map, visit detail, status actions, attach, access ending).
@@ -9,12 +10,14 @@
 const KEY = 'fc.mode';
 const read = () => {
   const q = new URLSearchParams(globalThis.location?.search || '').get('mode');
-  if (q === 'mvp' || q === 'beta') { try { localStorage.setItem(KEY, q); } catch { /* private mode */ } return q; }
-  try { const s = localStorage.getItem(KEY); if (s === 'mvp' || s === 'beta') return s; } catch { /* ignore */ }
+  if (q === 'mvp' || q === 'next' || q === 'beta') { try { localStorage.setItem(KEY, q); } catch { /* private mode */ } return q; }
+  try { const s = localStorage.getItem(KEY); if (s === 'mvp' || s === 'next' || s === 'beta') return s; } catch { /* ignore */ }
   return 'mvp';
 };
 export const MODE = read();
 export const beta = () => MODE === 'beta';
+/** Phase 3 version and Beta: the roadmap features (granular permissions, review, schedule, sign-in, voice, AI, calculations). */
+export const roadmap = () => MODE !== 'mvp';
 export const setMode = (m) => { try { localStorage.setItem(KEY, m); } catch { /* ignore */ } };
 
 /** What each Beta-only feature is, for the demo page and the docs. Each is hidden in MVP. */

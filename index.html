@@ -7,7 +7,7 @@
 <style>
   :root { --ink:#1B2233; --muted:#5A6378; --line:#D9DCEB; --primary:#424CCC; --pale:#E6E8F6; --nav:#26303E; --bg:#EEF0F8; --warn:#9A5200; --warnbg:#FFF1DC; }
   * { box-sizing: border-box; } body { margin: 0; font: 14px/1.45 "DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { background: var(--nav); color: #fff; padding: 12px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header { background: var(--nav); color: #fff; padding: 12px 340px 12px 22px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   header b { font-size: 17px; } header small { opacity: .7; } header .sp { flex: 1; }
   header a, header button { color: #fff; background: rgba(255,255,255,.14); border: 0; border-radius: 8px; padding: 7px 12px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
   .lead { max-width: 1500px; margin: 0 auto; padding: 16px 24px 0; } .lead h1 { margin: 0; font-size: 22px; } .lead p { margin: 4px 0 0; max-width: 820px; color: #3a4258; }
@@ -19,6 +19,9 @@
   .modefab button { border: 0; background: transparent; color: #cbd2e1; font: 700 13px/1 inherit; padding: 9px 16px; border-radius: 999px; cursor: pointer; } .modefab button.on { background: #6B75E8; color: #fff; }
   .modebar { margin: 0 24px 12px; padding: 10px 14px; border-radius: 10px; background: #EEF0FF; color: #1B2233; font-size: 13.5px; line-height: 1.45; } .modebar.beta { background: #E8F6EF; }
   .betatag { font-size: 10px; font-weight: 800; background: #6B75E8; color: #fff; border-radius: 999px; padding: 2px 7px; vertical-align: middle; }
+  .walk { margin: 0 24px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .walk .step { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); } .walk .step.on { background: var(--primary); border-color: var(--primary); color: #fff; } .walk .arrow { color: var(--muted); } .walk .nextv { margin-left: auto; border: 0; background: #1B2233; color: #fff; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+  .delta { margin: 0 24px 12px; background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; } .delta b { display: block; margin-bottom: 4px; } .delta ul { margin: 0; padding-left: 18px; columns: 2; column-gap: 28px; } .delta li { margin: 0 0 3px; break-inside: avoid; }
+  details.cmp { margin: 0 24px 12px; background: #fff; border-radius: 12px; padding: 10px 14px; } details.cmp summary { cursor: pointer; font-weight: 700; } details.cmp table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; } details.cmp th, details.cmp td { padding: 5px 8px; border-top: 1px solid var(--line); text-align: center; } details.cmp th:first-child, details.cmp td:first-child { text-align: left; } details.cmp tr.grp td { background: #F1F2FA; font-weight: 800; text-align: left; } details.cmp td.y { color: #2E8B57; font-weight: 800; } details.cmp td.n { color: #B8BED2; } details.cmp .cur { background: #EEF0FF; } .und { font-size: 10px; font-weight: 800; border: 1px dashed #8A93AB; border-radius: 999px; padding: 1px 7px; color: var(--muted); vertical-align: middle; background: #fff; }
   body.hide-flows #flows, body.hide-side #side, body.hide-intro .lead, body.hide-ctl .ctl { display: none; }
   header img.brand { width: 30px; height: 30px; border-radius: 0; display: block; } header .views { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-left: 8px; } header .views span { font-size: 12px; opacity: .7; margin-right: 2px; }
   header .views button { padding: 5px 10px; font-size: 12.5px; background: rgba(255,255,255,.08); } header .views button[aria-pressed=true] { background: rgba(255,255,255,.9); color: var(--nav); } header .views button.only { background: var(--primary); }
@@ -39,12 +42,15 @@
 </style>
 </head>
 <body>
-<div class="modefab" role="group" aria-label="Version"><span>Version</span><button id="m-mvp">MVP</button><button id="m-beta">Beta</button></div>
+<div class="modefab" role="group" aria-label="Version"><span>Version</span><button id="m-mvp">MVP</button><button id="m-next">Phase 3</button><button id="m-beta">Beta</button></div>
 <header><img class="brand" src="assets/fieldsync-mobile-icon.png" alt="FieldSync Mobile"><b>FieldSync Mobile</b><small>prototype demo: concept with placeholder data</small>
   <span class="views"><span>Show</span><button data-v="flows" title="The flow buttons on the left">Flows</button><button data-v="side" title="Questions, what is in the MVP, notes">Notes</button><button data-v="intro" title="The heading text">Intro</button><button data-v="ctl" title="Network and Restart above the phone">Phone controls</button><button class="only" id="only" title="Hide everything but the phone (press P)">Phone only</button></span><span class="sp"></span>
   <button id="reset" title="Clears server data and this phone">Reset demo data</button><a href="features.html" target="_blank">Features and potential features ↗</a><a href="collect.html" target="_blank">Earlier Collect prototype ↗</a></header>
 <div id="ver" style="display:none;background:#B3261E;color:#fff;padding:10px 24px;font-weight:700"></div>
+<div class="walk" id="walk"></div>
 <div class="modebar" id="modebar"></div>
+<div class="delta" id="delta"></div>
+<details class="cmp" id="cmp"><summary>Compare the three versions, feature by feature</summary><div id="cmpbody"></div></details>
 <div class="lead"><h1>Walk the flows, then tell us what to change</h1><p>The phone in the middle is the real app: nothing is lost with no signal, photos upload one record at a time, and every failure has a code and a plain fix. Pick a flow on the left to put the phone in the right place. The right side plays the web app, the PM and the network, so you can show what the crew sees when things change.</p></div>
 <div class="wrap">
   <div class="left" id="flows"></div>
@@ -95,19 +101,58 @@ const FLOWS = [
   { t: 'Access ended', s: 'A deactivated membership signs the person out of that organization only. Unsent surveys are kept.', go: async () => { await signedIn(); const f = fc(); f.LS.set('org', '1002'); f.server.setOrg('1002'); await G('home'); await D('endAccess'); msg('Access in Summit Inspections was ended. The phone finds out on its next sync (a few seconds).'); },
     acts: [['Restore access', async () => { await D('restoreAccess'); await G('home'); msg('Access restored.'); }]] },
   { t: 'Several organizations in one day', s: 'The active organization is a chip in the header. A survey stays with the organization it started in.', go: async () => { await signedIn(); await G('home'); await D('switcher'); } },
+  { n: true, u: true, t: 'Send to a crew lead for review', s: 'A new person or subcontractor cannot send. They hand the survey to a crew lead, who gives each photo a thumbs up or down with a reason, adds a note, and approves or sends it back.', go: async () => { await signedIn(); await D('setRole', 'training'); await D('openCompound', 0); }, hint: 'Fill the survey, tap Finish, then Submit for review. Use the button below to open it as the lead.',
+    acts: [['Fill required answers', () => D('fillRequired')], ['Open finish options', () => D('finishNow')], ['Open as the crew lead', () => D('openReview'), 'Thumbs down a photo, pick a reason, then Send back. The author sees it as Changes asked.'], ['Back to crew lead', () => D('setRole', 'full')]] },
+  { n: true, t: 'Roles and toggles (Phase 2)', s: 'Pick a role, then flip single permissions: gallery photos, review, submit, edit others, share, wider site visibility, reassign.', go: async () => { await signedIn(); await G('access'); },
+    acts: [['New person or subcontractor', () => D('setRole', 'training')], ['Senior tech', () => D('setRole', 'tech')], ['Crew lead', () => D('setRole', 'full')]] },
+  { n: true, t: 'Voice, read from photo, guidance (Phase 3 and 4)', s: 'A Speak button on text answers (voice to text), Read from photo on the gate code and lock type (AI), and See a good example on the deficiencies notes.', go: async () => { await signedIn(); await D('openCompound', 0); }, hint: 'Open Gate and lock for Read from photo. In Guy Facilities, the Deficiencies notes show the guidance and a Speak button.', acts: [['Open Guy Facilities instead', () => D('openGuy', 0)]] },
+  { n: true, t: 'Site sign-in and reassign (Phase 3)', s: 'Check in when you arrive (a simulated location check) and out when you leave, logged on the visit. A crew lead can reassign a visit to a teammate.', go: async () => { await signedIn(); await G('visit', { id: 'v1' }); } },
+  { n: true, t: 'My schedule (Phase 3)', s: 'A seven day strip with an agenda of visits by due day, and overdue work called out in amber.', go: async () => { await signedIn(); await G('home'); }, hint: 'Tap Schedule on the My work header.' },
+  { n: true, t: 'Push notifications (Phase 4)', s: 'A banner when a new visit is assigned to you. Tapping it opens My work.', go: async () => { await signedIn(); await G('home'); }, acts: [['Show a push notification', () => D('pushDemo')], ['PM assigns a new visit', () => D('assignNew'), 'The banner appears after the next sync.']] },
+  { n: true, t: 'Phone is warm: upload pause (Phase 4)', s: 'When the phone overheats the queue holds uploads and says why, then resumes when it cools.', go: async () => { await signedIn(); await D('bulk', 6, { hold: true }); await G('queue'); }, acts: [['Phone gets warm', () => D('warm', true)], ['Phone cools down', () => D('warm', false)]] },
+  { n: true, t: 'Send a report to the dev team (Phase 3)', s: 'Choose what to include (log, queue state, device details), add a note, send. It waits for signal when offline.', go: async () => { await signedIn(); await G('report'); } },
+  { n: true, t: 'See a sent survey (Phase 2)', s: 'Tap a sent survey in the Queue to see its answers, read-only. It can be cleared from the phone to save space and pulled back.', go: async () => { await signedIn(); await D('openFlight', 0); await D('fillRequired'); await wait(1500); await D('finishNow'); }, hint: 'Tap Send now and confirm. Then open the Queue and tap the sent survey.' },
+  { n: true, t: 'AI helpers (Phase 4)', s: 'Read a gate code or lock type from a photo of the sign, draft a deficiency note from the photos, and a photo check that flags dark or blurry shots before you leave site. In review, the lead can accept the AI’s picks. The AI suggests, the person decides.', go: async () => { await signedIn(); await D('openCompound', 0); }, hint: 'Tap Read from photo under Gate code. Then use the buttons for the finish-sheet photo check and the deficiency note draft.',
+    acts: [['Open Guy Facilities (draft a note)', () => D('openGuy', 0), 'Go to Deficiencies and tap Draft from photos.'], ['Photo check on the Finish sheet', async () => { await D('openFlight', 0); await D('fillRequired'); await wait(1500); await D('finishNow'); }, 'The AI photo check card lists photos that look too dark or blurry.']] },
+  { n: true, t: 'Calculations in the field', s: 'Guy cable length, tension limits and a check against them are worked out from the wires you enter, so nobody does the maths on the tower.', go: async () => { await signedIn(); await D('openGuy', 1); await D('addWires'); }, hint: 'Open a compound and change a wire size or length: the calculated fields update.' },
   { b: true, t: 'From the field (SkyFleet)', s: 'Phone storage, crash-safe progress, and lookups that never block the form.', go: async () => { await signedIn(); await G('storage'); },
     acts: [['Crash and reopen', async () => { await D('openFlight', 1); await wait(800); await D('crash'); }, 'The survey reopens where you were, with “Welcome back”.'], ['Start with no signal (JSA)', async () => { await D('network', 'offline'); $('net').value = 'offline'; await D('openJSA'); }, 'Hospital, fire station and weather show Pending. Turn the signal back on to see them fill in.']] },
 ];
 const flows = $('flows'); flows.innerHTML = '<div class="card"><h2>Flows</h2><p>Same order as the flow map. Each one puts the phone where the flow starts.</p><div id="fl"></div></div>';
-const MODE = (() => { try { return localStorage.getItem('fc.mode') === 'beta' ? 'beta' : 'mvp'; } catch { return 'mvp'; } })();
-$('m-mvp').classList.toggle('on', MODE === 'mvp'); $('m-beta').classList.toggle('on', MODE === 'beta');
-for (const m of ['mvp', 'beta']) $('m-' + m).onclick = () => { try { localStorage.setItem('fc.mode', m); } catch {} location.reload(); };
-$('modebar').classList.toggle('beta', MODE === 'beta');
+const MODE = (() => { try { const m = localStorage.getItem('fc.mode'); return m === 'beta' || m === 'next' ? m : 'mvp'; } catch { return 'mvp'; } })();
+$('m-mvp').classList.toggle('on', MODE === 'mvp'); $('m-next').classList.toggle('on', MODE === 'next'); $('m-beta').classList.toggle('on', MODE === 'beta');
+for (const m of ['mvp', 'next', 'beta']) $('m-' + m).onclick = () => { try { localStorage.setItem('fc.mode', m); } catch {} location.reload(); };
+$('modebar').classList.toggle('beta', MODE !== 'mvp');
 $('modebar').innerHTML = MODE === 'mvp'
   ? '<b>MVP · Phase 1 (baseline app).</b> Survey123 parity with UI updates: never lose data, no battery drain, less clunky. Only what the <a href="https://app.clickup.com/t/36172032/868mrvx3c" target="_blank">ClickUp MVP ticket</a> lists. Agree this first, then switch to Beta (top right).'
+  : MODE === 'next'
+  ? '<b>Phase 3 · the next release.</b> The MVP plus granular permissions and roles, review before submit, site sign-in, my schedule, reassign, send a report, view sent surveys, voice to text, deficiency guidance, read from photo (AI), calculations in the field, push notifications and upload pausing when warm. Anything marked Beta only is still hidden.'
   : '<b>Beta · planned version.</b> Everything in the MVP plus Phase 2 to 4: claim and group visits, share and assign surveys, Health, Check survey, fill what is already known, calculations in the field, guided camera, next-survey prompts, confirm organization before sending, free phone storage.';
-FLOWS.filter((f) => MODE === 'beta' || !f.b).forEach((f, i) => {
-  const el = document.createElement('div'); el.className = 'flow'; el.innerHTML = `<span class="n">${i + 1}</span><div><b>${f.t}</b>${f.b ? ' <span class="betatag">Beta</span>' : ''}<small>${MODE === 'mvp' && f.m ? f.m : f.s}</small></div><div class="btns"></div>`;
+
+// ---- walkthrough: MVP first, then what each next version adds --------------------------------------------------------------
+const ORDER = ['mvp', 'next', 'beta'], NAMES = { mvp: 'MVP', next: 'Phase 3', beta: 'Beta' };
+const setM = (m) => { try { localStorage.setItem('fc.mode', m); } catch {} location.reload(); };
+$('walk').innerHTML = ORDER.map((m, i) => `${i ? '<span class="arrow">→</span>' : ''}<button class="step${m === MODE ? ' on' : ''}" data-m="${m}">${i + 1}. ${NAMES[m]}</button>`).join('') + (MODE !== 'beta' ? `<button class="nextv" id="nextv">Next: ${NAMES[ORDER[ORDER.indexOf(MODE) + 1]]} →</button>` : '');
+$('walk').querySelectorAll('.step').forEach((b) => { b.onclick = () => setM(b.dataset.m); });
+if ($('nextv')) $('nextv').onclick = () => setM(ORDER[ORDER.indexOf(MODE) + 1]);
+const DELTA = {
+  mvp: ['Start here. This is the baseline everyone has agreed.', 'Offline surveys, photos, the queue, coded errors', 'N/A and Could not record, Ingress-style pages, finish options', 'Sign-in, organizations, roles', 'My work (list and map), visit detail, status actions', 'Add a survey to a site visit'],
+  next: ['Roles and a toggle for each permission', 'Send to a crew lead for review <span class="und">Undecided</span>', 'View a sent survey, clear it from the phone', 'Site check-in and check-out, reassign a visit', 'My schedule, push notifications', 'Voice to text, deficiency guidance', 'AI: read from photo, draft a note, photo check', 'Calculations in the field', 'Health tab, send a report, upload pause when warm'],
+  beta: ['Everyone’s surveys, group by visit, claim a visit', 'Share and assign surveys', 'Check survey and the status pill', 'Fill what is already known', 'Guided camera with photo prompts', 'Next-survey prompts, confirm organization', 'Free phone storage, 30-day clean-up'],
+};
+$('delta').innerHTML = `<b>${MODE === 'mvp' ? 'What is in the MVP' : `What ${NAMES[MODE]} adds on top of ${NAMES[ORDER[ORDER.indexOf(MODE) - 1]]}`}</b><ul>${DELTA[MODE].map((x) => `<li>${x}</li>`).join('')}</ul>`;
+
+const CMP = [['Baseline (all agreed)'],
+  ['Offline forms, photos, queue, coded errors', 'P1', 1, 1, 1], ['N/A and Could not record, Ingress pages, finish options, copy data', 'P1', 1, 1, 1], ['Sign-in, organizations, roles', 'P1', 1, 1, 1], ['My work list and map, visit detail, status actions', 'P1', 1, 1, 1], ['Add a survey to a site visit', 'P1', 1, 1, 1],
+  ['Phase 3 adds'],
+  ['Granular roles and permission toggles', 'P2', 0, 1, 1], ['Send to a crew lead for review', 'P2', 0, 1, 1, 1], ['View a sent survey, clear it from the phone', 'P2', 0, 1, 1], ['Site check-in and check-out', 'P3', 0, 1, 1], ['My schedule', 'P3', 0, 1, 1], ['Reassign a visit', 'P3', 0, 1, 1], ['Send a report to the dev team', 'P3', 0, 1, 1], ['Voice to text, deficiency guidance', 'P3', 0, 1, 1], ['Calculations in the field', 'P3', 0, 1, 1], ['Health tab (issues, sync log)', 'P2', 0, 1, 1],
+  ['AI: read from photo, draft a note, photo check, AI picks in review', 'P4', 0, 1, 1], ['Push notifications, upload pause when warm', 'P4', 0, 1, 1],
+  ['Beta adds'],
+  ['Everyone’s surveys, group by visit, claim a visit', 'P2', 0, 0, 1], ['Share and assign surveys', 'P2', 0, 0, 1], ['Check survey and the status pill', 'P2', 0, 0, 1], ['Fill what is already known', 'P3', 0, 0, 1], ['Guided camera with photo prompts', 'P3', 0, 0, 1], ['Next-survey prompts, confirm organization', 'P3', 0, 0, 1], ['Free phone storage, 30-day clean-up', 'P2', 0, 0, 1]];
+const col = ORDER.indexOf(MODE);
+$('cmpbody').innerHTML = `<table><tr><th>Feature</th><th>Register phase</th>${ORDER.map((m) => `<th class="${m === MODE ? 'cur' : ''}">${NAMES[m]}</th>`).join('')}</tr>` + CMP.map((r) => r.length === 1 ? `<tr class="grp"><td colspan="5">${r[0]}</td></tr>` : `<tr><td>${r[0]}${r[5] ? ' <span class="und">Undecided</span>' : ''}</td><td>${r[1]}</td>${[2, 3, 4].map((i) => `<td class="${r[i] ? 'y' : 'n'} ${i - 2 === col ? 'cur' : ''}">${r[i] ? '●' : '–'}</td>`).join('')}</tr>`).join('') + '</table>';
+FLOWS.filter((f) => MODE === 'beta' || (!f.b && (!f.n || MODE === 'next'))).forEach((f, i) => {
+  const el = document.createElement('div'); el.className = 'flow'; el.innerHTML = `<span class="n">${i + 1}</span><div><b>${f.t}</b>${f.u ? ' <span class="und">Undecided</span> ' : ''}${f.b ? ' <span class="betatag">Beta</span>' : f.n ? ' <span class="betatag">Phase 3</span>' : ''}<small>${MODE !== 'beta' && f.m ? f.m : f.s}</small></div><div class="btns"></div>`;
   const btns = el.querySelector('.btns');
   const run = (fn, hint) => async (e) => { e.target.disabled = true; try { msg(''); await fn(); document.querySelectorAll('.flow').forEach((x) => x.classList.remove('on')); el.classList.add('on'); if (hint) msg(hint); } catch (x) { msg(x.message); } e.target.disabled = false; };
   btns.append(Object.assign(document.createElement('button'), { className: 'go', textContent: 'Go', onclick: run(f.go, f.hint) }));

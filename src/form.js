@@ -252,6 +252,7 @@ export function renderForm(ctx, sub, { startPage = 0, focusPath = null, onExit, 
     wrap.append(...[
       lbl,
       hint,
+      f.guidance ? ctx.guidance?.(f) : null,
       controls[f.type](f, item, set, path),
       err,
       f.pull && !prefix && beta() ? pullNoteEl(f, entry) : null,
@@ -325,7 +326,7 @@ export function renderForm(ctx, sub, { startPage = 0, focusPath = null, onExit, 
       const upd = () => { cnt.textContent = `${input.value.length} / ${max}`; cnt.classList.toggle('warn', input.value.length > max * 0.9); };
       input.addEventListener('input', () => { set(input.value); upd(); });
       upd();
-      return h('div', {}, input, cnt);
+      return h('div', {}, input, cnt, ctx.fieldTools?.(f, input, set) || null);
     },
     integer: (f, item, set) => numeric(f, item, set, 1),
     decimal: (f, item, set) => numeric(f, item, set, 0.01),

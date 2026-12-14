@@ -12,7 +12,7 @@ import { Lookups } from './lookups.js';
 import { SiteData } from './sitedata.js';
 import { APP_VERSION } from './reporter.js';
 import { BUILD } from './build.js';
-import { MODE, beta, setMode } from './mode.js';
+import { MODE, beta, roadmap, setMode } from './mode.js';
 import { mobileLibrary, STRUCTURE_ID } from './mdata.js';
 import { setChoices } from './expr.js';
 import { describe } from './errors.js';
@@ -21,6 +21,7 @@ import { icon } from './icons.js';
 import { install as installWork } from './mwork.js';
 import { install as installSurveys } from './msurveys.js';
 import { install as installQueue } from './mqueue.js';
+import { install as installRoadmap } from './mroadmap.js';
 
 const qs = new URLSearchParams(location.search);
 const deviceId = qs.get('device') || 'jordan-phone';
@@ -57,8 +58,8 @@ document.getElementById('app').append($root);
 
 let view = { name: 'login' }; const stack = [];
 const NO_TABS = new Set(['login', 'orgpick', 'form', 'sitepick', 'unalloc', 'attach', 'claim', 'errordetail', 'copysource', 'copypreview', 'ended', 'drafts']);
-const TAB_OF = { home: 'home', visit: 'home', mysurveys: 'home', scope: 'home', accesschanged: 'home', queue: 'queue', health: 'health', storage: 'health', errordetail: beta() ? 'health' : 'queue', profile: 'profile', access: 'profile' };
-const TABS = [['home', 'My work', 'home'], ['queue', 'Queue', 'queue'], ...(beta() ? [['health', 'Health', 'pulse']] : []), ['profile', 'Profile', 'user']];
+const TAB_OF = { home: 'home', visit: 'home', mysurveys: 'home', scope: 'home', accesschanged: 'home', queue: 'queue', health: 'health', storage: 'health', errordetail: roadmap() ? 'health' : 'queue', profile: 'profile', access: 'profile' };
+const TABS = [['home', 'My work', 'home'], ['queue', 'Queue', 'queue'], ...(roadmap() ? [['health', 'Health', 'pulse']] : []), ['profile', 'Profile', 'user']];
 
 M.go = (name, params = {}, { replace = false } = {}) => {
   $screen.firstChild?.cleanup?.();
@@ -189,7 +190,7 @@ M.views.profile = () => {
     h('div', { class: 'scroll pad' },
       h('div', { class: 'card pcard' }, h('span', { class: 'avatar big' }, initials(p.name)), h('div', {}, h('b', {}, p.name || device.name), h('small', { class: 'muted block' }, M.orgName()), M.pill('Crew lead', 'assigned'))),
       h('div', { class: 'card plist' }, row('Organizations', M.orgs().length > 1 ? `${M.orgs()[0].name}, ${M.orgs().length - 1} more` : M.orgs()[0]?.name, () => M.switcher()), row('Your access', '', () => M.go('access')), row('Stay signed in', '30 to 60 days'), row('Upload over', 'Wi-Fi and cellular'), row('Wide-shot opening zoom', '0.5x'), row('Photo quality', 'Native'),
-        row('About and support', `Build ${BUILD}`, () => M.toast('Sending a report to the dev team comes in a later release.'))),
+        row('About and support', `Build ${BUILD}`, () => (roadmap() ? M.go('report') : M.toast('Sending a report to the dev team comes in a later release.')))),
       h('button', { type: 'button', class: 'btn big', onclick: () => { auth.signOut(); LS.del('org'); M.go('login', {}, { replace: true }); stack.length = 0; } }, 'Sign out')));
 };
 
@@ -230,7 +231,7 @@ M.views.ended = (v) => h('div', { class: 'ended' },
 server.onAccessEnded = (err, org) => { if (view.name === 'ended') return; M.accessEnded?.(org); M.go('ended', { org: org || M.org(), unsent: [...engine.subs.values()].some((s) => s.orgId === org && s.status !== 'complete') }, { replace: true }); };
 auth.addEventListener('revoked', () => { M.toast('Your account was removed from FieldSync.'); auth.signOut(); M.go('login', {}, { replace: true }); });
 
-installWork(M); installSurveys(M); installQueue(M);
+installWork(M); installSurveys(M); installQueue(M); installRoadmap(M);
 
 // ---- boot ------------------------------------------------------------------------------------------
 async function boot() {
@@ -253,6 +254,6 @@ await boot();
 window.__fc = { M, server, engine, auth, library, LS, demo: M.demo || {}, mode: MODE };
 // A small MVP / Beta switch in the corner when the phone is opened on its own (inside the demo page, the demo page has it).
 if (window.self === window.top) {
-  const sw = h('div', { class: 'modesw', role: 'group', 'aria-label': 'Version' }, ...[['mvp', 'MVP'], ['beta', 'Beta']].map(([m, l]) => h('button', { type: 'button', class: MODE === m ? 'on' : '', onclick: () => { setMode(m); const u = new URL(location.href); u.searchParams.set('mode', m); location.href = u.href; } }, l)));
+  const sw = h('div', { class: 'modesw', role: 'group', 'aria-label': 'Version' }, ...[['mvp', 'MVP'], ['next', 'Phase 3'], ['beta', 'Beta']].map(([m, l]) => h('button', { type: 'button', class: MODE === m ? 'on' : '', onclick: () => { setMode(m); const u = new URL(location.href); u.searchParams.set('mode', m); location.href = u.href; } }, l)));
   document.body.append(sw);
 }
